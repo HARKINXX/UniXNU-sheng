@@ -122,6 +122,11 @@ jobs:
           if not path.is_file() and os.environ['INIT_DATA'] != 'true':
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
+      - name: wifi sources
+        working-directory: device
+        run: |
+          python3 drivers/Ath12kWifi/tools/fetch-sources.py || echo 'wifi source fetch failed'
+          python3 drivers/Ath12kWifi/tools/fetch-sources.py --check || echo 'wifi source check failed'
       - name: package
         working-directory: device
         env:
@@ -151,6 +156,16 @@ jobs:
           path: |
             UniXNU/out/sheng/*/*/runtime/data.dbr
             UniXNU/out/sheng/*/*/runtime/inputs.json
+      - name: failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-logs
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            UniXNU/out/sheng/*/*/logs/*.log
+            device/drivers/Ath12kWifi/out/*.json
       - name: images
         uses: actions/upload-artifact@v4
         with:
