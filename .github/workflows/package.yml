@@ -126,6 +126,15 @@ jobs:
         working-directory: device
         run: |
           python3 drivers/Ath12kWifi/tools/fetch-sources.py || echo 'wifi source fetch failed'
+          for name in linux freebsd; do
+            want=$(python3 -c "import json; print(json.load(open('drivers/Ath12kWifi/tools/source-lock.json'))['$name']['commit'])")
+            dir="drivers/Ath12kWifi/deps/$name"
+            if [ -d "$dir" ] && [ "$(git -C "$dir" rev-parse HEAD)" != "$want" ]; then
+              git -C "$dir" fetch --depth 1 origin "$want" \
+                && git -C "$dir" checkout --detach --force "$want" \
+                || echo "locked revision fetch failed: $name"
+            fi
+          done
           python3 drivers/Ath12kWifi/tools/fetch-sources.py --check || echo 'wifi source check failed'
       - name: package
         working-directory: device
